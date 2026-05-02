@@ -6,16 +6,27 @@ from data import Ingredients, OrderParamData, AnswerMessage
 
 class TestCreateOrder:
 
-    @allure.title('Создание заказа с ошибками')
-    @pytest.mark.parametrize("auth, payload, expected_status, expected_body", OrderParamData.ERROR_CASES)
-    def test_create_order_errors(self, create_user, auth, payload, expected_status, expected_body):
+    @allure.title('Создание заказа с авторизацией — ошибки')
+    @pytest.mark.parametrize("payload, expected_status, expected_body", [
+        (Ingredients.EMPTY, 400, AnswerMessage.NO_INGREDIENTS),
+        (Ingredients.INVALID_HASH, 500, None)
+    ])
+    def test_create_order_errors_with_auth(self, create_user, payload, expected_status, expected_body):
         with allure.step('Отправка post запроса на создание заказа'):
-            token = None
-            if auth:
-                token = create_user["response"].json().get("accessToken")
-
+            token = create_user["response"].json().get("accessToken")
             response = OrderApi.create_order(payload, auth=token)
+        assert response.status_code == expected_status
+        if expected_body is not None:
+            assert response.json() == expected_body
 
+    @allure.title('Создание заказа без авторизации — ошибки')
+    @pytest.mark.parametrize("payload, expected_status, expected_body", [
+        (Ingredients.EMPTY, 400, AnswerMessage.NO_INGREDIENTS),
+        (Ingredients.INVALID_HASH, 500, None)
+    ])
+    def test_create_order_errors_no_auth(self, payload, expected_status, expected_body):
+        with allure.step('Отправка post запроса на создание заказа'):
+            response = OrderApi.create_order(payload)
         assert response.status_code == expected_status
         if expected_body is not None:
             assert response.json() == expected_body

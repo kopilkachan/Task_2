@@ -4,20 +4,29 @@ from data import AnswerMessage
 import pytest
 from helpers import email_pass_name_random
 
+
 class TestCreateUser:
 
     @allure.title('Создание юзера с валидными данными')
-    def test_create_new_user_200(self, create_user):
-        with allure.step('Отправка post запроса создния юзера'):
-            response = create_user["response"]
-            user_data = create_user["user_data"]
+    def test_create_new_user_200(self):
+        with allure.step('Подготовка данных пользователя'):
+            user_data = email_pass_name_random()
+
+        with allure.step('Отправка post запроса создания пользователя'):
+            response = UserApi.create_user(user_data)
 
             assert response.status_code == 200
-            assert response.json()["success"] is True
-            assert response.json()["user"]["email"] == user_data["email"]
-            assert response.json()["user"]["name"] == user_data["name"]
-            assert "accessToken" in response.json()
-            assert "refreshToken" in response.json()
+            body = response.json()
+            assert body["success"] is True
+            assert body["user"]["email"] == user_data["email"]
+            assert body["user"]["name"] == user_data["name"]
+            assert "accessToken" in body
+            assert "refreshToken" in body
+
+        with allure.step('Удаление созданного пользователя'):
+            token = body.get("accessToken")
+            if token:
+                UserApi.delete_user(token)
 
     @allure.title('Создание двух юзеров с одинаковыми данными')
     def test_create_user_ex_403(self, create_user):
